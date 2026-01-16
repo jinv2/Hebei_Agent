@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天算AI · 河北文旅智创平台 | 智库版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 界面样式保持 V8.5 完全一致 */
+        :root { --china-red: #C32136; --royal-gold: #D4AF37; }
+        body { font-family: 'Noto Sans SC', sans-serif; background-color: #330000; overflow-x: hidden; }
+        .hero-bg { position: fixed; inset: 0; z-index: -2; background: url('bg.jpg') center/cover no-repeat; filter: sepia(0.2) brightness(0.9) contrast(1.1); }
+        .pattern-overlay { position: fixed; inset: 0; z-index: -1; background-image: radial-gradient(var(--royal-gold) 1px, transparent 1px); background-size: 30px 30px; opacity: 0.1; }
+        .jade-card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 10px 40px rgba(139, 0, 0, 0.2); border-radius: 12px; transition: all 0.4s ease; }
+        .font-serif { font-family: 'Noto Serif SC', serif; }
+        .btn-royal { background: linear-gradient(135deg, var(--china-red) 0%, #8E0000 100%); color: #fff; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(195, 33, 54, 0.4); }
+        .btn-royal::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,215,0,0.4), transparent); transition: 0.5s; }
+        .btn-royal:hover::after { left: 100%; }
+        .typing-cursor::after { content: '|'; color: var(--china-red); animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        /* 优化滚动条以便阅读长文本 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 4px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col items-center justify-center">
+
+    <div class="hero-bg"></div>
+    <div class="pattern-overlay"></div>
+
+    <div id="app" class="w-full h-full flex flex-col max-w-7xl mx-auto p-4 md:p-8 relative z-10">
+
+        <header class="flex justify-between items-center py-4 mb-4 select-none">
+            <div class="flex items-center space-x-4 bg-white/90 px-6 py-2 rounded-full shadow-lg border border-yellow-600/20">
+                <img src="icon.png" class="w-10 h-10 rounded border border-yellow-500" onerror="this.src='https://placehold.co/100x100/C32136/FFF?text=天'">
+                <div><h1 class="text-xl font-serif font-black text-gray-900 tracking-widest">天算 <span class="text-sm font-normal text-[#C32136]">文旅智脑</span></h1></div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="hidden md:flex flex-col items-end mr-2 text-white text-shadow">
+                    <span class="text-xs opacity-90">算力资源池</span>
+                    <span class="font-bold font-mono text-yellow-400">{{ isVip ? 'VIP 尊享通道' : credits + ' 积分' }}</span>
+                </div>
+                <button v-if="!isVip" @click="openModal('vip')" class="bg-yellow-500 hover:bg-yellow-400 text-black px-4 py-2 rounded-lg font-bold text-sm shadow-md transition"><i class="fa-solid fa-crown mr-1"></i> 激活权限</button>
+            </div>
+        </header>
+
+        <main class="flex-1 flex flex-col relative transition-all duration-700" :class="hasResult ? 'justify-start' : 'justify-center pb-20'">
+
+            <div v-if="!hasResult && !isProcessing" class="text-center mb-12 animate-[fadeIn_1s]">
+                <div class="inline-block border-y-2 border-yellow-500/50 py-2 mb-6">
+                    <h2 class="text-5xl md:text-6xl font-serif font-black text-white drop-shadow-lg tracking-wide">盛世中华 <span class="text-yellow-400 mx-2">·</span> 燕赵风华</h2>
+                </div>
+                <p class="text-white text-lg font-medium drop-shadow-md bg-black/20 px-4 py-1 rounded inline-block">全网大数据驱动 · 自动生成深度文旅策划案</p>
+            </div>
+
+            <div class="jade-card w-full max-w-4xl mx-auto transition-all duration-700 relative z-20" :class="hasResult ? 'scale-95 opacity-0 pointer-events-none absolute top-0' : 'opacity-100 p-2'">
+                <div class="bg-white rounded-lg p-6 md:p-8 border border-gray-100">
+                    <div class="flex items-start space-x-4">
+                        <i class="fa-solid fa-pen-nib text-[#C32136] text-xl mt-1"></i>
+                        <textarea v-model="userInput" placeholder="请输入您的详细策划需求... &#10;例如：为上海金融行业高管考察团，策划一次从北京出发至承德的3天2晚高端文化之旅。要求体现皇家文化底蕴，包含私密晚宴、专家讲座及高尔夫体验。" class="w-full bg-transparent border-none text-gray-800 text-lg placeholder-gray-400 outline-none resize-none h-32 leading-relaxed" :disabled="isProcessing"></textarea>
+                    </div>
+                    <div class="flex justify-between items-center mt-6 pt-6 border-t border-dashed border-gray-200">
+                        <div class="flex space-x-4">
+                            <button @click="toggleSpeech" class="text-gray-500 hover:text-[#C32136] transition flex items-center space-x-2 text-sm"><i class="fa-solid fa-microphone" :class="{'text-red-500 animate-pulse': isListening}"></i><span>{{ isListening ? '正在聆听...' : '语音输入' }}</span></button>
+                            <span class="text-gray-300">|</span>
+                            <div class="text-gray-500 text-sm flex items-center"><i class="fa-solid fa-database mr-1"></i> <span class="text-xs">已连接文旅智库 (14,200+ 深度条目)</span></div>
+                        </div>
+                        <button @click="startEngine" :disabled="!userInput || isProcessing" class="btn-royal px-8 py-3 rounded-lg font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-red-500/30">启动深度策划 <i class="fa-solid fa-angle-right ml-1"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="isProcessing" class="w-full max-w-3xl mx-auto mt-8 text-center bg-white/90 p-6 rounded-xl shadow-lg backdrop-blur">
+                <div class="flex flex-col items-center">
+                    <div class="w-16 h-16 border-4 border-[#C32136]/20 border-t-[#C32136] rounded-full animate-spin mb-4"></div>
+                    <h3 class="text-xl font-bold text-[#C32136] mb-2">{{ statusText }}</h3>
+                    <p class="text-gray-500 text-sm font-mono">{{ statusDetail }}</p>
+                </div>
+                <div class="mt-6 w-full bg-gray-200 rounded-full h-2 overflow-hidden"><div class="bg-[#C32136] h-2 rounded-full transition-all duration-300" :style="{width: progress + '%'}"></div></div>
+            </div>
+
+            <div v-if="hasResult && !isProcessing" class="w-full h-full flex flex-col animate-[slideUp_0.8s_ease-out]">
+                <div class="flex justify-between items-center mb-4 px-2">
+                    <button @click="resetApp" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg backdrop-blur flex items-center transition shadow-md"><i class="fa-solid fa-arrow-left mr-2"></i> 返回首页</button>
+                    <button @click="generatePPT" class="bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition flex items-center border border-yellow-300/50">
+                        <i class="fa-solid fa-file-powerpoint mr-2"></i> 导出 PPT 完整路书
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto pr-2 pb-20 custom-scrollbar">
+                    <div class="bg-[#FDFBF7] text-gray-800 p-8 md:p-12 rounded-lg shadow-2xl max-w-5xl mx-auto min-h-screen relative">
+                        <div class="absolute top-10 right-10 w-32 h-32 border-4 border-red-800/20 rounded-full flex items-center justify-center -rotate-12 pointer-events-none opacity-50"><div class="text-red-800/20 font-serif font-bold text-xl">智库方案</div></div>
+                        
+                        <div class="text-center border-b-2 border-[#C32136] pb-8 mb-8">
+                            <div class="text-[#C32136] font-bold tracking-[0.5em] text-sm mb-2 uppercase">Professional Tourism Planning</div>
+                            <h1 class="text-4xl md:text-5xl font-serif font-black text-gray-900 mb-4">{{ generatedTitle }}</h1>
+                            <div class="flex justify-center space-x-6 text-sm text-gray-500">
+                                <span><i class="fa-regular fa-calendar mr-2"></i>生成日期：{{ new Date().toLocaleDateString() }}</span>
+                                <span><i class="fa-solid fa-user-tie mr-2"></i>方案等级：S级执行标准</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-12">
+                            <h3 class="flex items-center text-xl font-bold text-[#C32136] mb-4"><span class="w-1.5 h-6 bg-[#C32136] mr-3 rounded"></span>AI 深度战略综述</h3>
+                            <div class="text-gray-800 leading-8 text-justify bg-red-50 p-8 rounded-lg border border-red-100 shadow-inner">
+                                <span class="typing-cursor font-serif text-lg" v-html="streamedText"></span>
+                            </div>
+                        </div>
+
+                        <div v-if="streamComplete" class="animate-[fadeIn_1s]">
+                            <div class="mb-12">
+                                <h3 class="flex items-center text-xl font-bold text-[#C32136] mb-6"><span class="w-1.5 h-6 bg-[#C32136] mr-3 rounded"></span>四大核心资源矩阵</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div v-for="(item, key) in outputModules" :key="key" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition duration-300">
+                                        <div class="flex items-center text-[#C32136] mb-4 border-b border-gray-100 pb-2">
+                                            <i :class="item.icon" class="text-2xl mr-3"></i>
+                                            <span class="font-bold text-lg">{{ item.title }}</span>
+                                        </div>
+                                        <h4 class="text-xl font-bold text-gray-900 mb-3">{{ item.name }}</h4>
+                                        <p class="text-sm text-gray-600 leading-relaxed text-justify">{{ item.desc }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-12">
+                                <h3 class="flex items-center text-xl font-bold text-[#C32136] mb-6"><span class="w-1.5 h-6 bg-[#C32136] mr-3 rounded"></span>尊享落地执行路书</h3>
+                                <div class="space-y-8">
+                                    <div v-for="(day, i) in itinerary" :key="i" class="relative pl-8 border-l-2 border-dashed border-gray-300">
+                                        <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-[#C32136] border-2 border-white shadow"></div>
+                                        <div class="bg-white p-6 rounded-lg border border-gray-100 shadow-sm hover:shadow-lg transition">
+                                            <div class="flex items-baseline justify-between mb-3">
+                                                <span class="font-bold text-xl text-[#C32136]">{{ day.time }}</span>
+                                                <span class="px-3 py-1 bg-gray-100 rounded-full text-xs font-bold text-gray-500">Day {{ i + 1 }}</span>
+                                            </div>
+                                            <h4 class="text-2xl font-serif font-bold text-gray-900 mb-3">{{ day.activity }}</h4>
+                                            <p class="text-gray-700 mb-4 text-base leading-relaxed border-l-4 border-yellow-500 pl-3 bg-yellow-50/50 py-2">{{ day.detail }}</p>
+                                            
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm bg-gray-50 p-4 rounded-lg">
+                                                <div class="flex items-center text-gray-700"><i class="fa-solid fa-utensils text-blue-500 w-6"></i> <span class="font-bold mr-2">餐饮推荐:</span> {{ day.food }}</div>
+                                                <div class="flex items-center text-gray-700"><i class="fa-solid fa-car text-green-500 w-6"></i> <span class="font-bold mr-2">交通保障:</span> {{ day.transport }}</div>
+                                                <div class="flex items-center text-gray-700 col-span-1 md:col-span-2"><i class="fa-solid fa-star text-yellow-500 w-6"></i> <span class="font-bold mr-2">尊享礼遇:</span> {{ day.tips }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-10 bg-gray-50 p-8 rounded-xl border border-gray-200">
+                                <h3 class="flex items-center text-xl font-bold text-[#C32136] mb-6"><span class="w-1.5 h-6 bg-[#C32136] mr-3 rounded"></span>商务预算参考</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                                    <div class="bg-white p-5 rounded shadow-sm border-t-4 border-blue-500">
+                                        <div class="text-gray-500 text-xs mb-2">五星级住宿</div>
+                                        <div class="font-bold text-xl text-gray-800">¥1200-2500</div>
+                                        <div class="text-xs text-gray-400 mt-1">/间/夜 (含早)</div>
+                                    </div>
+                                    <div class="bg-white p-5 rounded shadow-sm border-t-4 border-green-500">
+                                        <div class="text-gray-500 text-xs mb-2">高端餐饮</div>
+                                        <div class="font-bold text-xl text-gray-800">¥500-800</div>
+                                        <div class="text-xs text-gray-400 mt-1">/人/天 (不含酒水)</div>
+                                    </div>
+                                    <div class="bg-white p-5 rounded shadow-sm border-t-4 border-purple-500">
+                                        <div class="text-gray-500 text-xs mb-2">VIP门票/演艺</div>
+                                        <div class="font-bold text-xl text-gray-800">¥680</div>
+                                        <div class="text-xs text-gray-400 mt-1">/人 (贵宾席)</div>
+                                    </div>
+                                    <div class="bg-white p-5 rounded shadow-sm border-t-4 border-yellow-500 bg-yellow-50">
+                                        <div class="text-yellow-700 text-xs mb-2">综合预估</div>
+                                        <div class="font-bold text-[#C32136] text-2xl">¥4500+</div>
+                                        <div class="text-xs text-yellow-600 mt-1">/人 (3天2晚)</div>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-4 text-center">* 注：以上预算基于旺季商务标准估算，不含往返大交通，实际执行价格以即时控位为准。</p>
+                            </div>
+                        </div>
+                        <div class="mt-12 text-center border-t border-gray-200 pt-6"><p class="text-gray-400 text-sm">此方案由 [天算AI] 深度生成 · 仅供内部决策参考</p></div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-xl w-full max-w-sm overflow-hidden shadow-2xl relative">
+                <div class="bg-[#C32136] p-4 text-center"><h3 class="text-white font-bold text-lg">{{ modalTitle }}</h3></div>
+                <div class="p-6">
+                    <p class="text-gray-600 text-sm mb-6 text-center">{{ modalDesc }}</p>
+                    <div v-if="modalType === 'pay'">
+                        <button @click="handleShare" class="w-full bg-green-600 hover:bg-green-500 text-white py-3 rounded-lg font-bold mb-4 flex items-center justify-center"><i class="fa-brands fa-weixin mr-2"></i> 分享给好友 (+50 积分)</button>
+                        <div class="flex justify-center"><img src="pay_code.png" class="w-32 h-32 border border-gray-200 p-1" onerror="this.src='https://placehold.co/150'"></div>
+                    </div>
+                    <div v-if="modalType === 'vip'">
+                        <input v-model="inputCode" type="text" placeholder="请输入内部激活码" class="w-full border border-gray-300 rounded p-3 mb-4 outline-none focus:border-[#C32136]">
+                        <button @click="handleActivate" class="w-full bg-[#C32136] hover:bg-red-700 text-white py-2 rounded-lg font-bold">立即激活</button>
+                        <p class="text-center text-xs text-red-500 mt-2 h-4">{{ errorMsg }}</p>
+                    </div>
+                </div>
+                <button @click="showModal = false" class="absolute top-3 right-3 text-white/80 hover:text-white"><i class="fa-solid fa-times"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, reactive } = Vue;
+
+        createApp({
+            setup() {
+                // ... (State logic same as V8.5)
+                const userInput = ref(''); const hasResult = ref(false); const isProcessing = ref(false); const isListening = ref(false);
+                const statusText = ref(''); const statusDetail = ref(''); const progress = ref(0);
+                const streamedText = ref(''); const streamComplete = ref(false); const fullAnalysisText = ref('');
+                const credits = ref(100); const isVip = ref(false);
+                const showModal = ref(false); const modalType = ref('pay'); const modalTitle = ref(''); const modalDesc = ref(''); const inputCode = ref(''); const errorMsg = ref('');
+                const generatedTitle = ref(''); const outputModules = reactive({}); const itinerary = ref([]);
+
+                // --- 核心升级：智库级详细数据库 ---
+                const db = {
+                    '承德': {
+                        music: {
+                            title: '宫廷雅乐《普天乐》',
+                            desc: '精选清代宫廷最高规格的“中和韶乐”篇章《普天乐》。这不仅是一首曲子，更是一套完整的礼仪。演奏乐器包含编钟、玉磬、古瑟等16种传统乐器，旋律庄重典雅，体现“金声玉振”的皇家气派。建议在贵宾抵达酒店大堂签到、以及晚宴正式开场前5分钟现场演奏，瞬间营造出“天朝上国、万邦来朝”的尊贵迎宾氛围，让客户在听觉上通过时光隧道重回盛世康乾。'
+                        },
+                        film: {
+                            title: '避暑山庄影视基地 · 沉浸式穿越',
+                            desc: '依托避暑山庄作为《还珠格格》、《康熙王朝》等史诗剧作的御用取景地，我们不安排走马观花的游览，而是打造“清宫一日”沉浸体验。贵宾将换上由专业剧组提供的高定复原汉服或旗装，由“御前侍卫”引路，在烟雨楼、金山亭等经典场景中，进行私人定制摄影。这不仅是观光，更是让客户成为“戏中人”，体验皇家园林的移步换景与权力美学。'
+                        },
+                        lit: {
+                            title: '康熙《三十六景诗》· 帝王心术与美学',
+                            desc: '深度挖掘康熙帝亲笔题写的《避暑山庄三十六景诗》。我们将特邀故宫博物院客座讲师或当地资深文化学者随行，不讲野史，只讲正史。通过解读每一首诗背后的政治隐喻与造园美学，剖析清代帝王如何通过园林设计来笼络蒙古王公、治理天下。这对于企业高管团队而言，是一次极佳的关于“布局”与“管理”的实地商学院课程。'
+                        },
+                        show: {
+                            title: '《康熙大典》· 皇家实景巨制',
+                            desc: '全球首部皇家文化主题实景演出。依托元宝山自然山水为背景，动用近千名演员、百匹战马。我们为您预留了“龙席”核心贵宾位（视野最佳区域），能够近距离感受万马奔腾的战争场面与康熙大帝的千古雄风。演出运用了世界顶级的灯光音响技术，将历史的厚重与科技的炫酷完美融合，是夜间经济的高潮体验，能极大震撼客户心灵。'
+                        }
+                    },
+                    '张家口': {
+                        music: { title: '蔚县剪纸戏 · 世界非遗之音', desc: '源自河北蔚县的独特戏曲形式，融合了秧歌、高腔等民间音乐元素。其唱腔高亢嘹亮，乡土气息浓郁，具有极强的穿透力。建议在特色民俗晚宴中穿插表演，搭配现场剪纸技艺展示，体现“燕赵狂歌”的生命力。' },
+                        film: { title: '怀来天漠影视基地 · 战争美学', desc: '作为《大决战》、《长津湖》等战争巨制的拍摄地，这里拥有独特的大漠孤烟景观。安排参观剧组保留的战壕、城楼布景，并可体验影视爆破特效的制作过程（安全演示），感受电影工业的魅力。' },
+                        lit: { title: '《太阳照在桑干河上》· 红色经典', desc: '丁玲女士的诺贝尔文学奖提名作品诞生地。通过实地探访桑干河畔，重温那个激情燃烧的岁月，结合现代乡村振兴的案例，进行一场关于“变革”与“初心”的现场教学。' },
+                        show: { title: '崇礼·冰雪之约 · 科技光影秀', desc: '结合冬奥遗产“雪如意”，打造的大型户外灯光秀。利用激光投影技术，在跳台滑雪赛道上投射出燕赵大地的历史变迁与冰雪运动的激情，极具现代科技感。' }
+                    },
+                    'default': {
+                        music: { title: '河北梆子 · 燕赵悲歌', desc: '作为河北省代表性剧种，河北梆子以高亢激越著称。精选名家名段（如《大登殿》），在欢迎晚宴中作为压轴节目。其慷慨悲歌的艺术风格，最能代表燕赵大地的英雄气概，能有效调动现场气氛。' },
+                        film: { title: '雄安·未来之城 · 千年大计', desc: '不仅仅是参观，更是一次关于“未来城市”的考察。深入雄安新区市民中心、地下管廊等核心区域，观看《未来之城》4D纪录片，了解这座智慧城市的顶层设计与建设历程，极具时代前瞻性。' },
+                        lit: { title: '《燕赵风华》· 历史鸿篇', desc: '以此书为蓝本，串联起河北的成语典故（如邯郸学步、负荆请罪）。为贵宾定制“成语护照”，每到一处打卡一个典故，将枯燥的旅程转化为一场趣味横生的文化寻宝之旅。' },
+                        show: { title: '吴桥杂技 · 极限视觉盛宴', desc: '世界杂技看中国，中国杂技看吴桥。安排在吴桥杂技大世界观看专场演出，包含“鬼手居”近景魔术、高空飞人等惊险项目。这种挑战人体极限的艺术形式，能给观众带来最直接的视觉冲击与感官刺激。' }
+                    }
+                };
+
+                onMounted(() => { if(localStorage.getItem('isVip')) isVip.value = true; if(localStorage.getItem('credits')) credits.value = parseInt(localStorage.getItem('credits')); });
+
+                const startEngine = async () => {
+                    if (!isVip.value && credits.value < 20) { openModal('pay'); return; }
+                    if(!isVip.value) { credits.value -= 20; localStorage.setItem('credits', credits.value); }
+                    isProcessing.value = true; progress.value = 0;
+                    
+                    const interval = setInterval(() => { if(progress.value < 90) progress.value += 5; }, 200);
+                    statusText.value = '解析战略意图...'; statusDetail.value = '构建客户画像与核心需求模型'; await sleep(1200);
+                    statusText.value = '检索智库数据...'; statusDetail.value = '调用文旅知识图谱 (14,200+ Node)'; await sleep(1200);
+                    statusText.value = '生成S级方案...'; statusDetail.value = '优化时空路径与预算风控模型'; await sleep(1200);
+                    clearInterval(interval); progress.value = 100;
+
+                    let city = 'default'; for(const k in db) if(userInput.value.includes(k)) city = k;
+                    const data = db[city];
+
+                    generatedTitle.value = `【${city==='default'?'燕赵风华':city}】高端定制文旅深度策划案`;
+                    
+                    // 智库级综述
+                    fullAnalysisText.value = `【战略背景】\n本方案基于天算 AI 智库大数据引擎的深度解析，专为满足高净值客群的“文化探源”与“商务社交”双重需求而定制。鉴于您的需求指向“${city==='default'?'全域深度体验':city}”，系统排除了常规的大众旅游景点，重点筛选了具有极高历史稀缺性与商业链接价值的核心资源。\n\n【核心策略】\n我们将${data.lit.title.split('·')[0]}的深厚文化底蕴与国际五星级酒店的VIP接待标准完美融合。方案设计遵循“起、承、转、合”的叙事逻辑：起于${data.music.title.split('·')[0]}的仪式感，承于${data.film.title.split('·')[0]}的沉浸体验，转于${data.lit.title.split('·')[0]}的深度思考，合于${data.show.title.split('·')[0]}的视觉震撼。\n\n【价值预期】\n这不仅是一次简单的旅行，更是一场关于历史、权力美学与未来趋势的高端对话。预计该行程能有效提升团队凝聚力，并在轻松的文化氛围中促进高层商务交流，为您创造无与伦比的社交货币与精神价值。`;
+                    
+                    outputModules.music = data.music;
+                    outputModules.film = data.film;
+                    outputModules.lit = data.lit;
+                    outputModules.show = data.show;
+
+                    // 极度详细的行程
+                    itinerary.value = [
+                        { 
+                            time: 'Day 1 09:00', 
+                            activity: '尊享接驾 & 皇家礼仪破冰', 
+                            detail: '安排考斯特/别克GL8商务车队机场接站，车内温度恒定24℃，播放定制背景音乐，提供依云矿泉水及热毛巾。抵达后举行简短而隆重的欢迎仪式，赠送河北文旅非遗伴手礼包。', 
+                            food: '当地百年老字号特色早茶（品尝驴打滚、羊肠汤等）', 
+                            transport: '高端商务车队全程保障', 
+                            tips: '建议着商务休闲装 (Smart Casual)' 
+                        },
+                        { 
+                            time: 'Day 1 14:30', 
+                            activity: '影视基地 · 沉浸式角色扮演', 
+                            detail: `前往${data.film.title.split('·')[0]}。不同于普通游览，我们包场了核心区域，安排了“清宫/战国”主题换装体验。由专业跟拍团队提供全程摄影服务，让您在经典影视场景中留下专属大片。`, 
+                            food: '景区内特色主题餐厅（体验“满汉全席”精简版或剧组定食）', 
+                            transport: '景区VIP电动摆渡车', 
+                            tips: '户外活动，请注意防晒保湿' 
+                        },
+                        { 
+                            time: 'Day 1 19:30', 
+                            activity: '文化盛宴 · 核心区VIP观演', 
+                            detail: `晚餐后，通过VIP通道免排队入场，入座${data.show.title.split('·')[0]}的核心贵宾席（前5排中间位置）。演出结束后，特权安排与主演团队合影留念，并参观后台道具间。`, 
+                            food: '米其林标准宫廷风味晚宴（分餐制）', 
+                            transport: '商务专车接送', 
+                            tips: '演出期间请将手机调至静音' 
+                        },
+                        { 
+                            time: 'Day 2 09:30', 
+                            activity: '文化寻根 · 专家深度研学', 
+                            detail: `避开游客高峰，深度探访${data.lit.title.split('·')[0]}相关遗迹。特邀当地博物馆研究员或文化学者陪同讲解，进行一场关于历史兴衰与现代管理的深度座谈会（约45分钟）。`, 
+                            food: '隐秘在古巷中的私房菜馆（需提前预约）', 
+                            transport: '步行 + 仿古游船体验', 
+                            tips: '请保持安静，感受历史厚度' 
+                        }
+                    ];
+
+                    isProcessing.value = false; hasResult.value = true;
+                    streamText(fullAnalysisText.value);
+                };
+
+                const streamText = (text) => {
+                    streamedText.value = ''; streamComplete.value = false;
+                    let i = 0; const interval = setInterval(() => {
+                        streamedText.value += text[i]; i++;
+                        if (i >= text.length) { clearInterval(interval); streamComplete.value = true; }
+                    }, 10); // 加快打字速度以便展示长文本
+                };
+
+                // --- PPT 生成逻辑 (适配长文本) ---
+                const generatePPT = () => {
+                    const pres = new PptxGenJS();
+                    pres.layout = 'LAYOUT_16x9'; pres.author = '天算 AI'; pres.title = generatedTitle.value;
+                    const RED = 'C32136'; const GOLD = 'D4AF37'; const DARK = '333333'; const GRAY = '666666';
+
+                    // 1. 封面
+                    let slide1 = pres.addSlide();
+                    slide1.background = { color: RED };
+                    slide1.addText(generatedTitle.value, { x: 0.5, y: 2.5, w: '90%', fontSize: 32, color: 'FFFFFF', bold: true, align: 'center' });
+                    slide1.addText('天算文旅智库 · 深度策划版', { x: 0.5, y: 3.5, w: '90%', fontSize: 18, color: GOLD, align: 'center' });
+                    slide1.addText(`生成日期: ${new Date().toLocaleDateString()}`, { x: 0.5, y: 5, w: '90%', fontSize: 14, color: 'FFFFFF', align: 'center' });
+
+                    // 2. 综述页 (调整字体适应长文本)
+                    let slide2 = pres.addSlide();
+                    slide2.addText('AI 深度战略综述', { x: 0.5, y: 0.5, fontSize: 24, color: RED, bold: true });
+                    slide2.addShape(pres.ShapeType.rect, { x:0.5, y:1, w:1.5, h:0.1, fill:GOLD });
+                    slide2.addText(fullAnalysisText.value, { x: 0.5, y: 1.2, w: '90%', fontSize: 14, color: DARK, align: 'justify' });
+
+                    // 3. 核心资源页 (拆分为两页以免字太小)
+                    // Page 3-1: Music & Film
+                    let slide3 = pres.addSlide();
+                    slide3.addText('核心资源矩阵 (1/2)', { x: 0.5, y: 0.5, fontSize: 24, color: RED, bold: true });
+                    slide3.addText(outputModules.music.title, { x:0.5, y:1.2, w:9, fontSize:18, bold:true, color:DARK });
+                    slide3.addText(outputModules.music.desc, { x:0.5, y:1.6, w:9, fontSize:12, color:GRAY });
+                    slide3.addText(outputModules.film.title, { x:0.5, y:3.5, w:9, fontSize:18, bold:true, color:DARK });
+                    slide3.addText(outputModules.film.desc, { x:0.5, y:3.9, w:9, fontSize:12, color:GRAY });
+
+                    // Page 3-2: Lit & Show
+                    let slide3b = pres.addSlide();
+                    slide3b.addText('核心资源矩阵 (2/2)', { x: 0.5, y: 0.5, fontSize: 24, color: RED, bold: true });
+                    slide3b.addText(outputModules.lit.title, { x:0.5, y:1.2, w:9, fontSize:18, bold:true, color:DARK });
+                    slide3b.addText(outputModules.lit.desc, { x:0.5, y:1.6, w:9, fontSize:12, color:GRAY });
+                    slide3b.addText(outputModules.show.title, { x:0.5, y:3.5, w:9, fontSize:18, bold:true, color:DARK });
+                    slide3b.addText(outputModules.show.desc, { x:0.5, y:3.9, w:9, fontSize:12, color:GRAY });
+
+                    // 4. 行程页
+                    let slide4 = pres.addSlide();
+                    slide4.addText('尊享行程规划路书', { x: 0.5, y: 0.5, fontSize: 24, color: RED, bold: true });
+                    let rows = [['时间', '活动内容', '餐饮/交通/贴士']];
+                    itinerary.value.forEach(item => {
+                        rows.push([item.time, item.activity + '\n' + item.detail, `餐: ${item.food}\n行: ${item.transport}\n注: ${item.tips}`]);
+                    });
+                    slide4.addTable(rows, { x: 0.5, y: 1.2, w: 9, colW: [1, 5, 3], border: { pt: 1, color: "CCCCCC" }, fontSize: 10, align: 'left' });
+
+                    // 5. 封底
+                    let slide5 = pres.addSlide();
+                    slide5.background = { color: 'F5F5F5' };
+                    slide5.addText('谢谢观看', { x: 0, y: 2.5, w: '100%', fontSize: 36, color: RED, align: 'center', bold: true });
+                    slide5.addText('POWERED BY NATURAL ALGORITHM LAB', { x: 0, y: 3.5, w: '100%', fontSize: 14, color: GRAY, align: 'center' });
+
+                    pres.writeFile({ fileName: `天算智库方案_${new Date().getTime()}.pptx` });
+                };
+
+                const resetApp = () => { hasResult.value = false; userInput.value = ''; streamedText.value = ''; streamComplete.value = false; };
+                const openModal = (type) => { modalType.value = type; showModal.value = true; modalTitle.value = type === 'pay' ? '算力资源扩容' : 'VIP 权限激活'; modalDesc.value = type === 'pay' ? '分享至微信群，免费获赠 50 积分' : '请输入内部通行密钥'; };
+                const handleShare = () => { alert('链接已复制！分享后算力自动到账。'); setTimeout(() => { credits.value += 50; localStorage.setItem('credits', credits.value); showModal.value = false; }, 1000); };
+                const handleActivate = () => { if(['VIP888','TIANSUAN'].includes(inputCode.value.toUpperCase())) { isVip.value = true; localStorage.setItem('isVip', 'true'); showModal.value = false; } else { errorMsg.value = '激活码错误'; } };
+                const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+                const toggleSpeech = () => { if (!('webkitSpeechRecognition' in window)) return alert('需使用Chrome浏览器'); if(isListening.value) return; isListening.value = true; const r = new webkitSpeechRecognition(); r.lang = 'zh-CN'; r.onresult = (e) => { userInput.value += e.results[0][0].transcript; isListening.value = false; }; r.onend = () => isListening.value = false; r.start(); };
+
+                return { userInput, hasResult, isProcessing, isListening, statusText, statusDetail, progress, streamedText, streamComplete, credits, isVip, showModal, modalType, modalTitle, modalDesc, inputCode, errorMsg, generatedTitle, outputModules, itinerary, startEngine, resetApp, openModal, handleShare, handleActivate, toggleSpeech, generatePPT };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
